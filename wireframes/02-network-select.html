@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — Network</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; }
+
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+  .conn-badge { font-size: 10px; background: #dcf5e8; color: #166534; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.done { background: #dcf5e8; color: #166534; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sdot.idle { background: #fff; color: #a8a29e; border: 1px solid #e5e5e4; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  .content { padding: 24px 20px; }
+  .section-head { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .section-sub { font-size: 12px; color: #78716c; margin-bottom: 16px; }
+
+  /* Search */
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #a8a29e; pointer-events: none; }
+  .search-input {
+    width: 100%; padding: 9px 56px 9px 34px;
+    border: 1px solid #e5e5e4; border-radius: 8px;
+    background: #fafaf9; font-size: 13px; color: #1a1a1a;
+    font-family: inherit; outline: none; transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: #1a7de8; background: #fff; }
+  .search-input::placeholder { color: #a8a29e; }
+  .count-badge { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #a8a29e; }
+
+  /* Pills */
+  .pills-wrap {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    max-height: 240px; overflow-y: auto;
+    padding: 2px; margin-bottom: 16px;
+  }
+  .pills-wrap::-webkit-scrollbar { width: 3px; }
+  .pills-wrap::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 2px; }
+
+  .pill {
+    padding: 6px 12px; border: 1px solid #e5e5e4; border-radius: 20px;
+    font-size: 12px; color: #1a1a1a; background: #fff;
+    cursor: pointer; transition: all 0.12s; user-select: none;
+  }
+  .pill:hover { border-color: #1a7de8; color: #1a7de8; background: #f0f6ff; }
+  .pill.selected { background: #1a7de8; border-color: #1a7de8; color: #fff; font-weight: 500; }
+  .pill.muted { opacity: 0.45; }
+  .pill.muted:hover { opacity: 1; }
+  .pill.hidden { display: none; }
+  .no-results { font-size: 12px; color: #a8a29e; padding: 20px 0; text-align: center; width: 100%; display: none; }
+
+  .divider { height: 1px; background: #e5e5e4; margin-bottom: 14px; }
+
+  /* Selection area */
+  .selection-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; }
+  .selected-wrap { display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
+  .sel-label { font-size: 11px; color: #a8a29e; flex-shrink: 0; }
+  .no-sel { font-size: 12px; color: #a8a29e; font-style: italic; }
+  .sel-chip {
+    display: none; align-items: center; gap: 6px;
+    background: #dbeafe; color: #1a4fd8; border: 1px solid #93c5fd;
+    border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 500;
+  }
+  .sel-chip.show { display: inline-flex; }
+  .chip-x { cursor: pointer; font-size: 13px; opacity: 0.6; line-height: 1; }
+  .chip-x:hover { opacity: 1; }
+
+  .btn-continue {
+    background: #1a7de8; color: #fff; border: none; border-radius: 8px;
+    padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: inherit; transition: opacity 0.15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-continue:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-continue:not(:disabled):hover { opacity: 0.88; }
+
+  /*
+    BEHAVIOR NOTES FOR CLAUDE CODE:
+    - Fetch networks from GET /networks/list on component mount
+    - Show search box only if networks.length > 10
+    - Search filters client-side on network name, case-insensitive
+    - Networks matching (Build), (New), (Pilot), (BUILD) patterns: 50% opacity
+    - Single selection only in Phase 1
+    - Clicking selected pill again deselects it
+    - Continue navigates to /checks, saving networkId + networkName to context
+    - Count badge shows "N networks" normally, "N of M" when filtered
+  */
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+    <div class="conn-badge">Connected</div>
+  </div>
+
+  <div class="stepper">
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot active">2</div><div class="sname active">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">3</div><div class="sname">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">4</div><div class="sname">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="section-head">Select network</div>
+    <div class="section-sub">Choose the E2E network to run health checks on</div>
+
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" placeholder="Filter networks..." id="netSearch" oninput="filterNets(this.value)" autocomplete="off">
+      <span class="count-badge" id="countBadge">80 networks</span>
+    </div>
+
+    <div class="pills-wrap" id="pillsWrap">
+      <div class="no-results" id="noResults">No networks match your search</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="selection-area">
+      <div class="selected-wrap">
+        <span class="sel-label">Selected:</span>
+        <span class="no-sel" id="noSel">none</span>
+        <span class="sel-chip" id="selChip">
+          <span id="selChipName"></span>
+          <span class="chip-x" onclick="clearSelection()">✕</span>
+        </span>
+      </div>
+      <button class="btn-continue" id="continueBtn" disabled>Continue →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const networks = [
+  "ACY2","ACY9(New)","AGS1","AKR1","AUS2","AUS5","AZA9","BDL4",
+  "BDU5","BFI3","BFI5(New)","BFI9","BFL1","BNA5","BNA7","BTR1(New)",
+  "BWI2","BWI4","Baha44","CHA1","CLE3","CLT6","CMH1","CMH5","CVG5",
+  "DAT9","DEN8","DET2","DET3","DSM9","DTW3","FTW1","FTW2","FTW5",
+  "FWA6(Build)","GEG2","GEU5","GSO1","HIA1(New)","HOU2","HSV2","IGQ1",
+  "ILG1","LBE1","LGA5","MCI3","MCI7","MCO5","MDT5","MDW4",
+  "MDW5(Build)","MEM2","MEM3","MGE9","MKE2","MKE6","MLB1(New)",
+  "MQJ5","MSP6","MTN1","OKC1","OKC2","OLM1","ONT2(New)","ONT5",
+  "ONT9","ORD2","OXR1","PBI3(Build)","PCW1(Build)","PIT2","PNE5",
+  "QYY6(FFNx_Pilot)","RFD3","SAT9","SBD1","SBD2","SCK1","SCK8",
+  "SJC7(Build)","SMF6","STL3","SWF1(Build)","SWF2","TEB3","TEB4",
+  "TPA6(BUILD)","TUL2","TUL5","TYS1(Build)","VGT2","VGT5","XLX7","YEG1",
+  "YHM1","YOO1","YYC1","YYC6","YYZ7","default"
+];
+const mutePatterns = [/\(Build\)/i, /\(New\)/i, /\(Pilot\)/i, /\(BUILD\)/i];
+let selected = null;
+
+function isMuted(name) { return mutePatterns.some(p => p.test(name)); }
+
+function buildPills() {
+  const wrap = document.getElementById('pillsWrap');
+  wrap.innerHTML = '<div class="no-results" id="noResults">No networks match</div>';
+  networks.forEach(name => {
+    const pill = document.createElement('div');
+    pill.className = 'pill' + (isMuted(name) ? ' muted' : '') + (selected === name ? ' selected' : '');
+    pill.textContent = name;
+    pill.dataset.name = name;
+    pill.onclick = () => selectNet(name);
+    wrap.appendChild(pill);
+  });
+  updateCount(networks.length, networks.length);
+}
+
+function filterNets(q) {
+  let visible = 0;
+  document.querySelectorAll('.pill[data-name]').forEach(p => {
+    const match = p.dataset.name.toLowerCase().includes(q.toLowerCase());
+    p.classList.toggle('hidden', !match);
+    if (match) visible++;
+  });
+  document.getElementById('noResults').style.display = visible === 0 ? 'block' : 'none';
+  updateCount(visible, networks.length);
+}
+
+function updateCount(shown, total) {
+  const q = document.getElementById('netSearch').value.trim();
+  document.getElementById('countBadge').textContent = q ? `${shown} of ${total}` : `${total} networks`;
+}
+
+function selectNet(name) {
+  if (selected === name) { clearSelection(); return; }
+  selected = name;
+  document.querySelectorAll('.pill[data-name]').forEach(p => p.classList.toggle('selected', p.dataset.name === name));
+  document.getElementById('noSel').style.display = 'none';
+  const chip = document.getElementById('selChip');
+  chip.classList.add('show');
+  document.getElementById('selChipName').textContent = name;
+  document.getElementById('continueBtn').disabled = false;
+}
+
+function clearSelection() {
+  selected = null;
+  document.querySelectorAll('.pill[data-name]').forEach(p => p.classList.remove('selected'));
+  document.getElementById('noSel').style.display = 'inline';
+  document.getElementById('selChip').classList.remove('show');
+  document.getElementById('continueBtn').disabled = true;
+}
+
+buildPills();
+</script>
+</body>
+</html>

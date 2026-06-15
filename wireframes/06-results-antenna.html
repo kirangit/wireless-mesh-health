@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — Antenna Misalignment Results</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; }
+
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); position: relative; }
+
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+  .net-pill { display: flex; align-items: center; gap: 6px; background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 20px; padding: 4px 12px; font-size: 11px; color: #57534e; }
+  .net-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.done { background: #dcf5e8; color: #166534; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  .content { padding: 24px 20px 16px; }
+
+  .check-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e4; }
+  .check-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .check-meta { font-size: 11px; color: #78716c; }
+  .check-time { font-size: 11px; color: #a8a29e; text-align: right; }
+
+  .summary-line { font-size: 13px; color: #57534e; margin-bottom: 14px; }
+  .summary-line strong { color: #1a1a1a; font-weight: 600; }
+
+  /* Tabs */
+  .tabs { display: flex; border: 1px solid #e5e5e4; border-radius: 8px; overflow: hidden; margin-bottom: 14px; width: fit-content; }
+  .tab { padding: 8px 18px; font-size: 12px; font-weight: 500; cursor: pointer; color: #78716c; background: #fafaf9; border-right: 1px solid #e5e5e4; transition: all 0.12s; }
+  .tab:last-child { border-right: none; }
+  .tab.active { background: #fff; color: #1a7de8; }
+
+  /* List view */
+  .list-view { display: none; }
+  .list-view.active { display: block; }
+  .links { display: flex; flex-direction: column; gap: 7px; }
+
+  .link-block { border: 1px solid #e5e5e4; border-radius: 8px; overflow: hidden; }
+  .link-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; cursor: pointer; user-select: none; transition: background 0.12s; }
+  .link-row:hover { background: #fafaf9; }
+  .link-name { font-size: 12px; font-weight: 500; color: #1a1a1a; flex: 1; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .expander { width: 20px; height: 20px; border-radius: 5px; background: #fee2e2; border: 1px solid #fca5a5; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #dc2626; font-weight: 600; transition: transform 0.2s; flex-shrink: 0; }
+  .expander.open { transform: rotate(90deg); }
+
+  .link-body { border-top: 1px solid #e5e5e4; background: #fafaf9; max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
+  .link-body.open { max-height: 300px; }
+  .reasons-wrap { padding: 12px 16px; display: flex; flex-direction: column; gap: 7px; }
+  .reason-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e; }
+  .reason-val { font-family: monospace; color: #1a1a1a; font-weight: 500; }
+  .reason-thresh { font-size: 11px; color: #a8a29e; }
+  .rec-box { background: #fff; border: 1px solid #e5e5e4; border-radius: 6px; padding: 9px 12px; font-size: 11px; color: #57534e; line-height: 1.5; }
+  .btn-stats { background: transparent; border: 1px solid #1a7de8; color: #1a7de8; border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit; transition: background 0.12s; align-self: flex-start; margin-top: 2px; }
+  .btn-stats:hover { background: #f0f6ff; }
+
+  /* Map view */
+  .map-view { display: none; }
+  .map-view.active { display: block; }
+  #map { height: 360px; border-radius: 8px; overflow: hidden; border: 1px solid #e5e5e4; }
+  .map-legend { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #57534e; }
+  .leg-line { width: 20px; height: 3px; border-radius: 2px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid white; }
+
+  /* Modal */
+  .modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 20px; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; width: 100%; max-width: 520px; max-height: 520px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+  .modal-header { padding: 14px 18px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .modal-title { font-size: 12px; font-weight: 600; color: #1a1a1a; font-family: monospace; flex: 1; line-height: 1.4; }
+  .modal-close { width: 24px; height: 24px; border-radius: 50%; background: #f5f5f4; border: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #57534e; cursor: pointer; flex-shrink: 0; }
+  .modal-close:hover { background: #e5e5e4; }
+  .modal-body { overflow-y: auto; flex: 1; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .meta-cell { background: #fafaf9; border-radius: 8px; padding: 10px 12px; }
+  .meta-label { font-size: 10px; color: #a8a29e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .meta-val { font-size: 13px; font-weight: 600; color: #1a1a1a; font-family: monospace; }
+  .dir-head { font-size: 10px; font-weight: 600; color: #78716c; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+  .dir-label { font-size: 11px; color: #57534e; margin-bottom: 10px; line-height: 1.4; }
+  .dir-divider { height: 1px; background: #e5e5e4; }
+  .stats-tbl { width: 100%; border-collapse: collapse; }
+  .stats-tbl th { font-size: 10px; color: #a8a29e; text-transform: uppercase; letter-spacing: 0.04em; padding: 5px 10px; text-align: left; border-bottom: 1px solid #e5e5e4; font-weight: 400; }
+  .stats-tbl th:not(:first-child) { text-align: right; }
+  .stats-tbl td { padding: 8px 10px; font-size: 12px; color: #1a1a1a; border-bottom: 1px solid #e5e5e4; font-family: monospace; }
+  .stats-tbl td:not(:first-child) { text-align: right; }
+  .stats-tbl tr:last-child td { border-bottom: none; }
+  .td-metric { font-family: -apple-system, sans-serif !important; color: #57534e !important; font-size: 12px; }
+  .gap-val { color: #dc2626; font-weight: 600; }
+
+  /* Action bar */
+  .action-bar { border-top: 1px solid #e5e5e4; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; background: #fafaf9; gap: 10px; flex-wrap: wrap; }
+  .btn-run-another { background: transparent; color: #57534e; border: 1px solid #e5e5e4; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-run-another:hover { background: #f5f5f4; }
+  .btn-save { background: transparent; color: #1a7de8; border: 1px solid #1a7de8; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+  .btn-save:hover { background: #f0f6ff; }
+  .btn-next { background: #1a7de8; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+  .btn-next:hover { opacity: 0.88; }
+
+  /*
+    BEHAVIOR NOTES FOR CLAUDE CODE:
+    - Result data from context (AntennaResult type defined in CLAUDE.md)
+    - List view: shows only flagged links. Clean links NOT shown.
+    - Expand link: shows reasons (metric, value, threshold) + recommendation + "View full stats →"
+    - "View full stats →" opens modal with metadata + per-direction stats table
+    - Gap shown only for breached metrics in red; "—" for clean metrics
+    - Map view: Leaflet + OpenStreetMap tiles (no API key)
+      - All nodes plotted as circle markers: POP=red(r=9), DN=blue(r=7), CN=green(r=6)
+      - All links as polylines: flagged=red(w=3.5), clean=gray(w=1.5,opacity=0.5)
+      - Flagged link popup: name + reasons + "View full stats →" button
+      - Node tooltip on hover: name, type, model
+    - "Save report" generates HTML file client-side (see saveReport function)
+    - Thresholds: LFM gap = 6 dB, RSSI gap = 4 dB (DO NOT CHANGE)
+  */
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+    <div class="net-pill"><div class="net-dot"></div><span>Bangalore-Central</span></div>
+  </div>
+  <div class="stepper">
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot active">4</div><div class="sname active">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="check-header">
+      <div>
+        <div class="check-title">📡 Antenna misalignment</div>
+        <div class="check-meta" id="checkMeta">Bangalore-Central · 18 links checked</div>
+      </div>
+      <div class="check-time">Completed<br>just now</div>
+    </div>
+
+    <div class="summary-line" id="summaryLine"></div>
+
+    <div class="tabs">
+      <div class="tab active" id="tabList" onclick="switchTab('list')">List view</div>
+      <div class="tab" id="tabMap" onclick="switchTab('map')">Map view</div>
+    </div>
+
+    <div class="list-view active" id="listView">
+      <div class="links" id="linksList"></div>
+    </div>
+
+    <div class="map-view" id="mapView">
+      <div id="map"></div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="leg-line" style="background:#dc2626"></div> Flagged link</div>
+        <div class="legend-item"><div class="leg-line" style="background:#94a3b8; height:1.5px"></div> Clean link</div>
+        <div class="legend-item"><div class="leg-dot" style="background:#ef4444"></div> POP</div>
+        <div class="legend-item"><div class="leg-dot" style="background:#1a7de8"></div> DN</div>
+        <div class="legend-item"><div class="leg-dot" style="background:#16a34a"></div> CN</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-run-another">← Run another</button>
+    <button class="btn-save" onclick="saveReport()">Save report ↓</button>
+    <button class="btn-next">Next check →</button>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-close" onclick="closeModal()">✕</div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Result data — from Cloud Function response stored in context
+const result = {
+  totalLinks: 18,
+  flaggedLinks: [
+    {
+      id:"l1", name:"link-Easier Accounting – 1613619–SGU-TCH-DN1",
+      meta:{ distance:"1.4 km", modelA:"V5000", modelB:"V3000" },
+      reasons:[
+        { metric:"LFM Gap", value:"16.1 dB", threshold:"6 dB" },
+        { metric:"RSSI Gap", value:"4.8 dB", threshold:"4 dB" }
+      ],
+      recommendation:"Check for antenna misalignment or non-line-of-sight obstructions.",
+      directions:[
+        { label:"SGU-TCH-DN1 → Easier Accounting – 1613619",
+          stats:[
+            { metric:"RSSI", live:"-62 dBm", predicted:"-57.2 dBm", gap:"4.8 dB", breached:true },
+            { metric:"LFM",  live:"13 dB",   predicted:"29.14 dB",  gap:"16.1 dB",breached:true },
+            { metric:"EIRP", live:"40 dBm",  predicted:"40 dBm",    gap:null,     breached:false }
+          ]
+        },
+        { label:"Easier Accounting – 1613619 → SGU-TCH-DN1",
+          stats:[
+            { metric:"RSSI", live:"-65 dBm", predicted:"-60 dBm",   gap:"5.0 dB", breached:true },
+            { metric:"LFM",  live:"14 dB",   predicted:"29.14 dB",  gap:"15.1 dB",breached:true },
+            { metric:"EIRP", live:"40 dBm",  predicted:"40 dBm",    gap:null,     breached:false }
+          ]
+        }
+      ],
+      nodeA:{ name:"SGU-TCH-DN1",                      lat:39.954, lng:-75.171, type:"DN",  model:"V5000" },
+      nodeB:{ name:"Easier Accounting – 1613619",       lat:39.957, lng:-75.175, type:"CN",  model:"V3000" }
+    },
+    {
+      id:"l2", name:"link-GBS 2 LLC Tonaquint – 1639304–SGU-TDC-DN1-POP",
+      meta:{ distance:"0.8 km", modelA:"V5000", modelB:"V5000" },
+      reasons:[
+        { metric:"LFM Gap", value:"12.3 dB", threshold:"6 dB" }
+      ],
+      recommendation:"Check for antenna misalignment or non-line-of-sight obstructions.",
+      directions:[
+        { label:"SGU-TDC-DN1-POP → GBS 2 LLC Tonaquint – 1639304",
+          stats:[
+            { metric:"RSSI", live:"-58 dBm", predicted:"-56 dBm",  gap:null,     breached:false },
+            { metric:"LFM",  live:"14 dB",   predicted:"21.33 dB", gap:"7.3 dB", breached:true },
+            { metric:"EIRP", live:"38 dBm",  predicted:"40 dBm",   gap:null,     breached:false }
+          ]
+        },
+        { label:"GBS 2 LLC Tonaquint – 1639304 → SGU-TDC-DN1-POP",
+          stats:[
+            { metric:"RSSI", live:"-61 dBm", predicted:"-56 dBm",  gap:null,      breached:false },
+            { metric:"LFM",  live:"9 dB",    predicted:"21.33 dB", gap:"12.3 dB", breached:true },
+            { metric:"EIRP", live:"38 dBm",  predicted:"40 dBm",   gap:null,      breached:false }
+          ]
+        }
+      ],
+      nodeA:{ name:"SGU-TDC-DN1-POP",                        lat:39.950, lng:-75.165, type:"DN",  model:"V5000" },
+      nodeB:{ name:"GBS 2 LLC Tonaquint Cell Tower – 1639304",lat:39.947, lng:-75.162, type:"CN",  model:"V5000" }
+    }
+  ],
+  allNodes: [
+    { name:"SGU-TCH-POP1",  lat:39.952, lng:-75.168, type:"POP", model:"V3000" },
+    { name:"SGU-TCH-DN1",   lat:39.954, lng:-75.171, type:"DN",  model:"V5000" },
+    { name:"SGU-TDC-DN1-POP",lat:39.950,lng:-75.165, type:"DN",  model:"V5000" },
+    { name:"Easier Accounting – 1613619",            lat:39.957, lng:-75.175, type:"CN", model:"V3000" },
+    { name:"GBS 2 LLC Tonaquint Cell Tower – 1639304",lat:39.947,lng:-75.162, type:"CN", model:"V5000" },
+    { name:"SGU-MSP-DN2",   lat:39.956, lng:-75.160, type:"DN",  model:"V5000" },
+    { name:"SGU-MST-CN1",   lat:39.948, lng:-75.178, type:"CN",  model:"V3000" },
+    { name:"SGU-ANC-CN2",   lat:39.943, lng:-75.170, type:"CN",  model:"V3000" },
+  ],
+  allLinks: [
+    { nodeA:"SGU-TCH-DN1",   nodeB:"Easier Accounting – 1613619",             flagged:true  },
+    { nodeA:"SGU-TDC-DN1-POP",nodeB:"GBS 2 LLC Tonaquint Cell Tower – 1639304",flagged:true },
+    { nodeA:"SGU-MSP-DN2",   nodeB:"SGU-MST-CN1",                             flagged:false },
+    { nodeA:"SGU-TCH-POP1",  nodeB:"SGU-TCH-DN1",                             flagged:false },
+    { nodeA:"SGU-TCH-POP1",  nodeB:"SGU-TDC-DN1-POP",                         flagged:false },
+    { nodeA:"SGU-TDC-DN1-POP",nodeB:"SGU-ANC-CN2",                            flagged:false },
+  ]
+};
+
+// Summary
+document.getElementById('checkMeta').textContent = `Bangalore-Central · ${result.totalLinks} links checked`;
+document.getElementById('summaryLine').innerHTML = result.flaggedLinks.length === 0
+  ? '<strong>No misalignments detected</strong> across all links'
+  : `<strong>${result.flaggedLinks.length} probable misalignment${result.flaggedLinks.length>1?'s':''} detected</strong>`;
+
+// List view
+const openLinks = {};
+
+function renderList() {
+  const list = document.getElementById('linksList');
+  list.innerHTML = '';
+  if (result.flaggedLinks.length === 0) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;font-size:13px;color:#78716c">All links within expected fade margin range</div>';
+    return;
+  }
+  result.flaggedLinks.forEach(l => {
+    const isOpen = openLinks[l.id];
+    const block = document.createElement('div');
+    block.className = 'link-block';
+    const row = document.createElement('div');
+    row.className = 'link-row';
+    row.onclick = () => { openLinks[l.id] = !openLinks[l.id]; renderList(); };
+    row.innerHTML = `<div class="link-name" title="${l.name}">${l.name}</div><span class="expander ${isOpen?'open':''}">▶</span>`;
+    block.appendChild(row);
+    const body = document.createElement('div');
+    body.className = 'link-body' + (isOpen ? ' open' : '');
+    const rw = document.createElement('div');
+    rw.className = 'reasons-wrap';
+    l.reasons.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'reason-row';
+      d.innerHTML = `<span>⚠</span><span><span class="reason-val">${r.metric}: ${r.value}</span><span class="reason-thresh"> · threshold ${r.threshold}</span></span>`;
+      rw.appendChild(d);
+    });
+    const rec = document.createElement('div'); rec.className='rec-box'; rec.textContent=l.recommendation; rw.appendChild(rec);
+    const btn = document.createElement('button'); btn.className='btn-stats'; btn.textContent='View full stats →';
+    btn.onclick = (e) => { e.stopPropagation(); openModal(l.id); };
+    rw.appendChild(btn);
+    body.appendChild(rw); block.appendChild(body); list.appendChild(block);
+  });
+}
+renderList();
+
+// Tab switching
+let mapInit = false, leafMap = null;
+function switchTab(tab) {
+  document.getElementById('tabList').classList.toggle('active', tab==='list');
+  document.getElementById('tabMap').classList.toggle('active', tab==='map');
+  document.getElementById('listView').classList.toggle('active', tab==='list');
+  document.getElementById('mapView').classList.toggle('active', tab==='map');
+  if (tab==='map') setTimeout(initMap, 50);
+}
+
+function nodeColor(t) { return t==='POP'?'#ef4444':t==='DN'?'#1a7de8':'#16a34a'; }
+
+function initMap() {
+  if (mapInit) { leafMap&&leafMap.invalidateSize(); return; }
+  mapInit = true;
+  leafMap = L.map('map').setView([39.951,-75.168],14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(leafMap);
+  const nodeMap = {};
+  result.allNodes.forEach(n => { nodeMap[n.name]=[n.lat,n.lng]; });
+  // Clean links first (behind)
+  result.allLinks.filter(l=>!l.flagged).forEach(l => {
+    const a=nodeMap[l.nodeA], b=nodeMap[l.nodeB];
+    if(a&&b) L.polyline([a,b],{color:'#94a3b8',weight:1.5,opacity:0.5}).addTo(leafMap);
+  });
+  // Flagged links on top
+  result.flaggedLinks.forEach(l => {
+    const a=[l.nodeA.lat,l.nodeA.lng], b=[l.nodeB.lat,l.nodeB.lng];
+    const reasons = l.reasons.map(r=>`${r.metric}: ${r.value}`).join(' · ');
+    const line = L.polyline([a,b],{color:'#dc2626',weight:3.5,opacity:0.9}).addTo(leafMap);
+    line.bindPopup(`<div style="font-family:monospace;font-size:11px;font-weight:600;margin-bottom:4px">${l.name}</div>
+      <div style="font-size:10px;color:#dc2626;margin-bottom:5px">⚠ ${reasons}</div>
+      <div style="font-size:10px;color:#57534e;margin-bottom:8px">${l.recommendation}</div>
+      <button onclick="openModal('${l.id}')" style="font-size:10px;padding:3px 8px;border:1px solid #1a7de8;color:#1a7de8;background:white;border-radius:4px;cursor:pointer">View full stats →</button>`,{maxWidth:280});
+  });
+  // Nodes
+  result.allNodes.forEach(n => {
+    L.circleMarker([n.lat,n.lng],{radius:n.type==='POP'?9:n.type==='DN'?7:6,fillColor:nodeColor(n.type),color:'white',weight:2,fillOpacity:1})
+     .bindTooltip(`<b>${n.name}</b><br>${n.type} · ${n.model}`,{direction:'top',offset:[0,-6]})
+     .addTo(leafMap);
+  });
+  setTimeout(()=>leafMap.invalidateSize(),200);
+}
+
+// Modal
+function openModal(id) {
+  const l = result.flaggedLinks.find(x=>x.id===id);
+  if (!l) return;
+  document.getElementById('modalTitle').textContent = l.name;
+  let html = `<div><div style="font-size:10px;font-weight:600;color:#78716c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Link metadata</div>
+    <div class="meta-grid">
+      <div class="meta-cell"><div class="meta-label">Distance</div><div class="meta-val">${l.meta.distance}</div></div>
+      <div class="meta-cell"><div class="meta-label">Node A model</div><div class="meta-val">${l.meta.modelA}</div></div>
+      <div class="meta-cell"><div class="meta-label">Node B model</div><div class="meta-val">${l.meta.modelB}</div></div>
+    </div></div>`;
+  l.directions.forEach((d,i) => {
+    if (i>0) html+=`<div class="dir-divider"></div>`;
+    html+=`<div><div class="dir-head">Direction ${i+1}</div>
+      <div class="dir-label">${d.label}</div>
+      <table class="stats-tbl">
+        <thead><tr><th>Metric</th><th>Live</th><th>Predicted</th><th>Gap</th></tr></thead>
+        <tbody>${d.stats.map(s=>`<tr>
+          <td class="td-metric">${s.metric}</td>
+          <td>${s.live}</td><td>${s.predicted}</td>
+          <td>${s.breached?`<span class="gap-val">${s.gap}</span>`:'<span style="color:#a8a29e">—</span>'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+  });
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function handleOverlayClick(e) { if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+// Save report
+function saveReport() {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0,10).replace(/-/g,'');
+  const timeStr = now.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'});
+  const flagCount = result.flaggedLinks.length;
+
+  const linksHtml = result.flaggedLinks.map(l => {
+    const reasons = l.reasons.map(r=>`<li>${r.metric}: <strong>${r.value}</strong> (threshold: ${r.threshold})</li>`).join('');
+    const dirs = l.directions.map((d,i) => {
+      const rows = d.stats.map(s=>`<tr><td>${s.metric}</td><td>${s.live}</td><td>${s.predicted}</td>
+        <td>${s.breached?`<strong style="color:#dc2626">${s.gap}</strong>`:'—'}</td></tr>`).join('');
+      return `<h4 style="font-size:13px;margin:12px 0 6px">Direction ${i+1}: ${d.label}</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead><tr style="background:#f5f5f4"><th style="padding:6px 10px;text-align:left;border-bottom:1px solid #e5e5e4">Metric</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid #e5e5e4">Live</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid #e5e5e4">Predicted</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid #e5e5e4">Gap</th></tr></thead>
+          <tbody>${rows}</tbody></table>`;
+    }).join('');
+    return `<div style="border:1px solid #e5e5e4;border-radius:8px;padding:16px;margin-bottom:16px">
+      <h3 style="font-family:monospace;font-size:13px;margin-bottom:10px">${l.name}</h3>
+      <p style="font-size:12px;color:#78716c;margin-bottom:6px">Distance: ${l.meta.distance} · Node A: ${l.meta.modelA} · Node B: ${l.meta.modelB}</p>
+      <ul style="font-size:12px;margin:8px 0 8px 18px">${reasons}</ul>
+      <p style="font-size:12px;color:#57534e;background:#fafaf9;padding:8px 12px;border-radius:6px">${l.recommendation}</p>
+      ${dirs}</div>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>cnWaveHealth Report — Antenna Misalignment — Bangalore-Central</title>
+    <style>body{font-family:-apple-system,sans-serif;max-width:800px;margin:40px auto;color:#1a1a1a;padding:0 20px}h1{font-size:22px;margin-bottom:4px}.meta{color:#78716c;font-size:13px;margin-bottom:20px}.summary{font-size:15px;margin-bottom:24px;padding:12px 16px;background:#fafaf9;border-radius:8px}.footer{margin-top:40px;font-size:11px;color:#a8a29e;border-top:1px solid #e5e5e4;padding-top:12px}</style>
+    </head><body>
+    <h1>📡 Antenna Misalignment Check</h1>
+    <div class="meta">Network: Bangalore-Central &nbsp;·&nbsp; ${timeStr} IST &nbsp;·&nbsp; Generated by cnWaveHealth</div>
+    <div class="summary"><strong>${flagCount} probable misalignment${flagCount!==1?'s':''} detected</strong> · ${result.totalLinks} links checked</div>
+    ${linksHtml}
+    <div class="footer">cnWaveHealth · cnwavehealth.web.app · ${now.toISOString()}</div>
+    </body></html>`;
+
+  const blob = new Blob([html],{type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cnwavehealth-antenna-bangalore-central-${dateStr}.html`;
+  a.click();
+}
+</script>
+</body>
+</html>

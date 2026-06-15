@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — SW Version Results</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; }
+
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+  .net-pill { display: flex; align-items: center; gap: 6px; background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 20px; padding: 4px 12px; font-size: 11px; color: #57534e; }
+  .net-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.done { background: #dcf5e8; color: #166534; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  .content { padding: 24px 20px; }
+
+  .check-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e4; }
+  .check-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .check-meta { font-size: 11px; color: #78716c; }
+  .check-time { font-size: 11px; color: #a8a29e; text-align: right; }
+
+  /* Controller version */
+  .ctrl-bar { background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .ctrl-label { font-size: 12px; color: #78716c; }
+  .ctrl-version { font-size: 15px; font-weight: 600; color: #1a1a1a; font-family: monospace; }
+
+  .summary-line { font-size: 13px; color: #57534e; margin-bottom: 16px; }
+  .summary-line strong { color: #1a1a1a; font-weight: 600; }
+
+  /* Groups */
+  .groups { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+  .group-block { border: 1px solid #e5e5e4; border-radius: 8px; overflow: hidden; }
+
+  .group-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: #fff; cursor: pointer; user-select: none; transition: background 0.12s; }
+  .group-row.clean { cursor: default; }
+  .group-row:not(.clean):hover { background: #fafaf9; }
+
+  .group-type { font-size: 13px; font-weight: 600; color: #1a1a1a; width: 44px; flex-shrink: 0; }
+  .group-count { font-size: 12px; color: #57534e; flex: 1; }
+  .tick { font-size: 15px; color: #16a34a; font-weight: 600; flex-shrink: 0; }
+  .expander { width: 20px; height: 20px; border-radius: 5px; background: #fee2e2; border: 1px solid #fca5a5; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #dc2626; font-weight: 600; transition: transform 0.2s; flex-shrink: 0; }
+  .expander.open { transform: rotate(90deg); }
+
+  .node-list { border-top: 1px solid #e5e5e4; background: #fafaf9; max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
+  .node-list.open { max-height: 500px; }
+
+  .node-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid #e5e5e4; }
+  .node-row:last-child { border-bottom: none; }
+  .node-name { font-size: 12px; color: #1a1a1a; font-family: monospace; }
+  .node-version { font-size: 12px; color: #57534e; font-family: monospace; }
+
+  /* Action bar */
+  .action-bar { border-top: 1px solid #e5e5e4; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; background: #fafaf9; gap: 10px; }
+  .btn-run-another { background: transparent; color: #57534e; border: 1px solid #e5e5e4; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-run-another:hover { background: #f5f5f4; }
+  .btn-save { background: transparent; color: #1a7de8; border: 1px solid #1a7de8; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+  .btn-save:hover { background: #f0f6ff; }
+  .btn-next { background: #1a7de8; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+  .btn-next:hover { opacity: 0.88; }
+
+  /*
+    BEHAVIOR NOTES FOR CLAUDE CODE:
+    - Result data comes from context (stored after progress screen)
+    - Groups rendered dynamically — only render POP/DN/CN groups that exist in result
+    - Green tick if mismatched === 0 (not clickable, no expander)
+    - Red expander if mismatched > 0 (clickable, toggles node list)
+    - Node list shows only mismatched nodes: name + their current version
+    - Controller version at top is the reference — all mismatched nodes show their actual version
+    - "Save report" generates HTML file client-side (see save function below)
+    - "← Run another" returns to /checks keeping network in context
+    - "Next check →" shown only if multiple checks were selected; goes to next result
+    - If only one check was selected, show "← Run another" and "Save report" only
+  */
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+    <div class="net-pill"><div class="net-dot"></div><span>Bangalore-Central</span></div>
+  </div>
+  <div class="stepper">
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot active">4</div><div class="sname active">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="check-header">
+      <div>
+        <div class="check-title">📦 Software version</div>
+        <div class="check-meta">Bangalore-Central · 47 nodes checked</div>
+      </div>
+      <div class="check-time">Completed<br>just now</div>
+    </div>
+
+    <div class="ctrl-bar">
+      <div class="ctrl-label">E2E Controller version</div>
+      <div class="ctrl-version" id="ctrlVersion">1.5.2</div>
+    </div>
+
+    <div class="summary-line" id="summaryLine"></div>
+    <div class="groups" id="groups"></div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-run-another">← Run another</button>
+    <button class="btn-save" onclick="saveReport()">Save report ↓</button>
+    <button class="btn-next">Next check →</button>
+  </div>
+</div>
+
+<script>
+// Result data — in React this comes from context/props after Cloud Function response
+const result = {
+  controllerVersion: "1.5.2",
+  totalNodes: 47,
+  groups: [
+    { type:"POPs", total:3,  mismatched:0, nodes:[] },
+    { type:"DNs",  total:18, mismatched:4, nodes:[
+      { name:"DN-BLR-012", version:"1.4.1" },
+      { name:"DN-BLR-019", version:"1.4.1" },
+      { name:"DN-BLR-031", version:"1.3.0" },
+      { name:"DN-BLR-044", version:"1.4.1" },
+    ]},
+    { type:"CNs",  total:26, mismatched:2, nodes:[
+      { name:"CN-BLR-007", version:"1.4.1" },
+      { name:"CN-BLR-022", version:"1.2.2" },
+    ]},
+  ]
+};
+
+const expanded = {};
+const totalMismatched = result.groups.reduce((s,g) => s + g.mismatched, 0);
+
+document.getElementById('ctrlVersion').textContent = result.controllerVersion;
+document.getElementById('summaryLine').innerHTML =
+  totalMismatched === 0
+    ? `<strong>All ${result.totalNodes} nodes</strong> match controller version`
+    : `<strong>${totalMismatched} of ${result.totalNodes} nodes</strong> do not match controller version`;
+
+function render() {
+  const container = document.getElementById('groups');
+  container.innerHTML = '';
+  result.groups.forEach(g => {
+    const isClean = g.mismatched === 0;
+    const isOpen = expanded[g.type];
+    const block = document.createElement('div');
+    block.className = 'group-block';
+
+    const row = document.createElement('div');
+    row.className = 'group-row' + (isClean ? ' clean' : '');
+    if (!isClean) row.onclick = () => { expanded[g.type] = !expanded[g.type]; render(); };
+    row.innerHTML = `
+      <div class="group-type">${g.type}</div>
+      <div class="group-count">${g.mismatched} mismatched / ${g.total} total</div>
+      ${isClean
+        ? `<span class="tick">✓</span>`
+        : `<span class="expander ${isOpen?'open':''}">▶</span>`}`;
+    block.appendChild(row);
+
+    if (!isClean) {
+      const list = document.createElement('div');
+      list.className = 'node-list' + (isOpen ? ' open' : '');
+      g.nodes.forEach(n => {
+        const r = document.createElement('div');
+        r.className = 'node-row';
+        r.innerHTML = `<span class="node-name">${n.name}</span><span class="node-version">${n.version}</span>`;
+        list.appendChild(r);
+      });
+      block.appendChild(list);
+    }
+    container.appendChild(block);
+  });
+}
+
+render();
+
+// Save report — generates self-contained HTML file
+function saveReport() {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0,10).replace(/-/g,'');
+  const timeStr = now.toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata' });
+
+  let groupsHtml = result.groups.map(g => {
+    const status = g.mismatched === 0 ? '✓ All match' : `${g.mismatched} mismatched`;
+    const nodesHtml = g.nodes.length > 0
+      ? g.nodes.map(n => `<tr><td>${n.name}</td><td>${n.version}</td><td>${result.controllerVersion}</td></tr>`).join('')
+      : '';
+    return `<h3>${g.type} — ${status} (${g.total} total)</h3>
+      ${nodesHtml ? `<table><thead><tr><th>Node</th><th>Current version</th><th>Expected version</th></tr></thead><tbody>${nodesHtml}</tbody></table>` : ''}`;
+  }).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>cnWaveHealth Report — Software Version — Bangalore-Central</title>
+    <style>
+      body { font-family: -apple-system, sans-serif; max-width: 800px; margin: 40px auto; color: #1a1a1a; padding: 0 20px; }
+      h1 { font-size: 22px; margin-bottom: 4px; }
+      .meta { color: #78716c; font-size: 13px; margin-bottom: 24px; }
+      .ctrl { background: #f5f5f4; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+      .ctrl strong { font-family: monospace; font-size: 16px; }
+      .summary { font-size: 15px; margin-bottom: 24px; }
+      h3 { font-size: 15px; margin: 20px 0 10px; border-bottom: 1px solid #e5e5e4; padding-bottom: 6px; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th { text-align: left; padding: 8px 12px; background: #f5f5f4; border-bottom: 1px solid #e5e5e4; }
+      td { padding: 8px 12px; border-bottom: 1px solid #e5e5e4; font-family: monospace; }
+      .footer { margin-top: 40px; font-size: 11px; color: #a8a29e; border-top: 1px solid #e5e5e4; padding-top: 12px; }
+    </style></head><body>
+    <h1>📦 Software Version Check</h1>
+    <div class="meta">Network: Bangalore-Central &nbsp;·&nbsp; ${timeStr} IST &nbsp;·&nbsp; Generated by cnWaveHealth</div>
+    <div class="ctrl">E2E Controller version: <strong>${result.controllerVersion}</strong></div>
+    <div class="summary"><strong>${totalMismatched} of ${result.totalNodes} nodes</strong> do not match controller version</div>
+    ${groupsHtml}
+    <div class="footer">cnWaveHealth · cnwavehealth.web.app · ${now.toISOString()}</div>
+    </body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cnwavehealth-sw-version-bangalore-central-${dateStr}.html`;
+  a.click();
+}
+</script>
+</body>
+</html>

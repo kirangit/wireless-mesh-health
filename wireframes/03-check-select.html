@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — Checks</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; }
+
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+  .net-pill { display: flex; align-items: center; gap: 6px; background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 20px; padding: 4px 12px; font-size: 11px; color: #57534e; }
+  .net-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.done { background: #dcf5e8; color: #166534; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sdot.idle { background: #fff; color: #a8a29e; border: 1px solid #e5e5e4; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  .content { padding: 24px 20px 16px; }
+  .section-head { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .section-sub { font-size: 12px; color: #78716c; margin-bottom: 10px; }
+
+  .select-all-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sel-all-btn { font-size: 12px; color: #1a7de8; background: none; border: none; cursor: pointer; font-family: inherit; padding: 0; }
+  .sel-all-btn:hover { text-decoration: underline; }
+  .sel-count { font-size: 12px; color: #a8a29e; }
+
+  /* Check cards grid */
+  .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+  .check-card {
+    border: 1px solid #e5e5e4; border-radius: 10px; padding: 14px;
+    background: #fff; cursor: pointer; transition: all 0.12s;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .check-card:hover { border-color: #93c5fd; background: #f8fbff; }
+  .check-card.selected { border-color: #1a7de8; background: #f0f6ff; border-width: 1.5px; }
+
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .card-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+
+  .cb { width: 17px; height: 17px; border: 1.5px solid #d6d3d1; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; transition: all 0.12s; flex-shrink: 0; }
+  .check-card.selected .cb { background: #1a7de8; border-color: #1a7de8; }
+  .cb-tick { color: white; font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 0.1s; line-height: 1; }
+  .check-card.selected .cb-tick { opacity: 1; }
+
+  .card-name { font-size: 13px; font-weight: 500; color: #1a1a1a; line-height: 1.3; }
+  .check-card.selected .card-name { color: #1a4fd8; }
+  .card-desc { font-size: 11px; color: #78716c; line-height: 1.4; flex: 1; }
+
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+  .api-tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; background: #f5f5f4; color: #78716c; border: 1px solid #e5e5e4; font-family: monospace; }
+  .api-tag.lp { background: #fdf4e7; color: #854f0b; border-color: #fde68a; }
+  .est-time { font-size: 10px; color: #a8a29e; }
+
+  /* Summary strip */
+  .summary-strip {
+    background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 16px; min-height: 38px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .strip-hint { font-size: 12px; color: #a8a29e; font-style: italic; }
+  .strip-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #dbeafe; color: #1a4fd8; border: 1px solid #93c5fd;
+    border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 500;
+  }
+  .chip-x { cursor: pointer; font-size: 12px; opacity: 0.6; }
+  .chip-x:hover { opacity: 1; }
+  .est-total { font-size: 11px; color: #a8a29e; margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+
+  /* Action bar */
+  .action-bar {
+    border-top: 1px solid #e5e5e4; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fafaf9; gap: 12px;
+  }
+  .action-left { display: flex; flex-direction: column; gap: 2px; }
+  .action-label { font-size: 10px; color: #a8a29e; }
+  .action-val { font-size: 13px; font-weight: 500; color: #1a1a1a; }
+  .action-sub { font-size: 11px; color: #78716c; }
+  .no-sel-hint { font-size: 12px; color: #a8a29e; font-style: italic; }
+
+  .btns { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-back { background: transparent; color: #57534e; border: 1px solid #e5e5e4; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-back:hover { background: #f5f5f4; }
+  .btn-run { background: #1a7de8; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; white-space: nowrap; }
+  .btn-run:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-run:not(:disabled):hover { opacity: 0.88; }
+
+  /*
+    BEHAVIOR NOTES FOR CLAUDE CODE:
+    - Multi-select checkboxes — clicking a card toggles selection
+    - Select all / Deselect all toggle
+    - Summary strip shows selected check chips with ✕ to remove individually
+    - Est. total accumulates from check.est values
+    - Run button label: "Run check →" (1) or "Run N checks →" (multiple)
+    - On run: save selectedChecks[] to context, navigate to /progress
+    - Progress screen runs checks sequentially in the order selected
+    - Back button returns to /network keeping session intact
+  */
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+    <div class="net-pill"><div class="net-dot"></div><span>Bangalore-Central</span></div>
+  </div>
+
+  <div class="stepper">
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot active">3</div><div class="sname active">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">4</div><div class="sname">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="section-head">Select health checks</div>
+    <div class="section-sub">Choose one or more checks to run on Bangalore-Central</div>
+
+    <div class="select-all-row">
+      <button class="sel-all-btn" id="selAllBtn" onclick="toggleAll()">Select all</button>
+      <span class="sel-count" id="selCount">0 of 7 selected</span>
+    </div>
+
+    <div class="checks-grid" id="checksGrid"></div>
+    <div class="summary-strip" id="summaryStrip"><span class="strip-hint">No checks selected — choose at least one above</span></div>
+  </div>
+
+  <div class="action-bar">
+    <div id="actionLeft"><div class="no-sel-hint">Select checks to continue</div></div>
+    <div class="btns">
+      <button class="btn-back">← Back</button>
+      <button class="btn-run" id="runBtn" disabled>Run checks</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const checks = [
+  { id:"sw_version",       icon:"📦", bg:"#eef2ff", name:"Software version",    desc:"Firmware version inconsistency across DNs and CNs", api:"cnMaestro",      lp:false, est:30 },
+  { id:"antenna_misalign", icon:"📡", bg:"#fdf4e7", name:"Antenna misalignment", desc:"Beam drift on DN–DN links vs planned angles",       api:"cnMaestro + LP", lp:true,  est:60 },
+  { id:"rf_reflection",    icon:"🔁", bg:"#fdf4e7", name:"RF reflection risk",   desc:"Fresnel zone obstruction and reflective terrain",   api:"Link Planner",   lp:true,  est:45 },
+  { id:"ystreet_sat",      icon:"⚡", bg:"#f0fdf4", name:"Y-Street saturation",  desc:"DN–DN backhaul saturation in Y-street topologies", api:"cnMaestro",      lp:false, est:40 },
+  { id:"signal_fluct",     icon:"📶", bg:"#eef2ff", name:"Signal fluctuations",  desc:"RSSI and SNR variance over time on each link",     api:"cnMaestro",      lp:false, est:50 },
+  { id:"recv_sat",         icon:"🔴", bg:"#fef2f2", name:"Receiver saturation",  desc:"Excess RSSI pushing receivers beyond dynamic range",api:"cnMaestro",     lp:false, est:25 },
+  { id:"multipop_adj",     icon:"🗺️", bg:"#f0fdf4", name:"Multi-PoP adjacency", desc:"DN resilience across PoP boundaries",              api:"cnMaestro",      lp:false, est:35 },
+];
+
+let selected = new Set();
+
+function toggleCheck(id) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
+function removeCheck(id) { selected.delete(id); render(); }
+function toggleAll() { selected.size === checks.length ? selected.clear() : checks.forEach(c => selected.add(c.id)); render(); }
+
+function render() {
+  renderCards(); renderStrip(); renderAction(); renderSelAllBtn();
+  document.getElementById('selCount').textContent = `${selected.size} of ${checks.length} selected`;
+}
+
+function renderCards() {
+  const grid = document.getElementById('checksGrid');
+  grid.innerHTML = '';
+  checks.forEach(c => {
+    const isSel = selected.has(c.id);
+    const card = document.createElement('div');
+    card.className = 'check-card' + (isSel ? ' selected' : '');
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-icon" style="background:${c.bg}">${c.icon}</div>
+        <div class="cb"><span class="cb-tick">✓</span></div>
+      </div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-desc">${c.desc}</div>
+      <div class="card-footer">
+        <span class="api-tag ${c.lp ? 'lp' : ''}">${c.api}</span>
+        <span class="est-time">~${c.est}s</span>
+      </div>`;
+    card.onclick = () => toggleCheck(c.id);
+    grid.appendChild(card);
+  });
+}
+
+function renderStrip() {
+  const strip = document.getElementById('summaryStrip');
+  if (selected.size === 0) { strip.innerHTML = '<span class="strip-hint">No checks selected — choose at least one above</span>'; return; }
+  const total = checks.filter(c => selected.has(c.id)).reduce((s,c) => s + c.est, 0);
+  const chips = checks.filter(c => selected.has(c.id)).map(c =>
+    `<span class="strip-chip">${c.icon} ${c.name}<span class="chip-x" onclick="removeCheck('${c.id}')">✕</span></span>`).join('');
+  strip.innerHTML = chips + `<span class="est-total">Est. ~${total}s total</span>`;
+}
+
+function renderAction() {
+  const left = document.getElementById('actionLeft');
+  const btn = document.getElementById('runBtn');
+  if (selected.size === 0) {
+    left.innerHTML = '<div class="no-sel-hint">Select checks to continue</div>';
+    btn.disabled = true; btn.textContent = 'Run checks'; return;
+  }
+  const total = checks.filter(c => selected.has(c.id)).reduce((s,c) => s + c.est, 0);
+  left.innerHTML = `<div class="action-label">Ready to run</div>
+    <div class="action-val">${selected.size} check${selected.size > 1 ? 's' : ''} selected</div>
+    <div class="action-sub">Estimated ~${total}s</div>`;
+  btn.disabled = false;
+  btn.textContent = `Run ${selected.size} check${selected.size > 1 ? 's' : ''} →`;
+}
+
+function renderSelAllBtn() {
+  document.getElementById('selAllBtn').textContent = selected.size === checks.length ? 'Deselect all' : 'Select all';
+}
+
+render();
+</script>
+</body>
+</html>

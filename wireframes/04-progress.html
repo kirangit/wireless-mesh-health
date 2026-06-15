@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — Progress</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; }
+
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+  .net-pill { display: flex; align-items: center; gap: 6px; background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 20px; padding: 4px 12px; font-size: 11px; color: #57534e; }
+  .net-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.done { background: #dcf5e8; color: #166534; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  .content { padding: 28px 24px; }
+  .check-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e4; }
+  .check-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .check-meta { font-size: 12px; color: #78716c; }
+
+  /* Hero counter */
+  .hero { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 12px; }
+  .hero-num { font-size: 40px; font-weight: 600; color: #1a1a1a; line-height: 1; font-family: monospace; }
+  .hero-total { font-size: 16px; color: #a8a29e; margin-bottom: 6px; }
+
+  /* Progress bar */
+  .bar-track { height: 7px; background: #f5f5f4; border-radius: 4px; overflow: hidden; border: 1px solid #e5e5e4; margin-bottom: 8px; }
+  .bar-fill { height: 100%; background: #1a7de8; border-radius: 4px; transition: width 0.5s ease; }
+
+  /* Time row */
+  .time-row { display: flex; justify-content: space-between; font-size: 11px; color: #a8a29e; margin-bottom: 24px; }
+
+  /* Current link */
+  .current-section { margin-bottom: 24px; }
+  .section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: #a8a29e; margin-bottom: 7px; }
+  .current-box {
+    background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 8px;
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #e5e5e4; border-top-color: #1a7de8; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .current-name { font-size: 12px; font-weight: 500; color: #1a1a1a; font-family: monospace; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .current-step { font-size: 11px; color: #a8a29e; flex-shrink: 0; }
+
+  /* Done box */
+  .done-box { display: none; background: #fafaf9; border: 1px solid #e5e5e4; border-radius: 8px; padding: 20px; text-align: center; margin-bottom: 20px; }
+  .done-box.show { display: block; }
+  .done-icon { font-size: 28px; margin-bottom: 8px; }
+  .done-text { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .done-sub { font-size: 12px; color: #78716c; }
+
+  /* Log */
+  .log-section { display: none; }
+  .log-list { display: flex; flex-direction: column; gap: 4px; max-height: 170px; overflow-y: auto; }
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 2px; }
+  .log-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #fafaf9; border-radius: 6px; border: 1px solid #e5e5e4; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .log-dot.ok { background: #22c55e; }
+  .log-dot.flagged { background: #dc2626; }
+  .log-name { font-size: 11px; color: #1a1a1a; font-family: monospace; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-result { font-size: 11px; flex-shrink: 0; }
+  .log-result.ok { color: #16a34a; }
+  .log-result.flagged { color: #dc2626; }
+
+  /* Action bar */
+  .action-bar { border-top: 1px solid #e5e5e4; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; background: #fafaf9; }
+  .btn-cancel { background: transparent; color: #57534e; border: 1px solid #e5e5e4; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn-cancel:hover { background: #f5f5f4; }
+  .btn-results { background: #1a7de8; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+  .btn-results:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-results:not(:disabled):hover { opacity: 0.88; }
+
+  /*
+    BEHAVIOR NOTES FOR CLAUDE CODE:
+    - Progress screen receives: { checkId, checkName, networkId, networkName, totalLinks } from context
+    - POST /healthcheck/run with { checkId, networkId, token, redirectUrl }
+    - Response arrives after all links processed (fire-and-wait in Phase 1)
+    - While waiting: animate progress bar using estimated time (est seconds from check definition)
+    - Simulate link-by-link progress client-side using: setInterval at (estSeconds/totalLinks * 1000)ms
+    - When real response arrives: snap to 100%, show completion state
+    - ETA calculation: elapsed / completedLinks * remainingLinks (recalculates each second)
+    - On completion: hide spinner, show done box, enable "View results →"
+    - Store result in context for results page to consume
+    - If multiple checks selected: after first check completes, auto-start next check
+    - Cancel aborts the current fetch and returns to /checks
+  */
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+    <div class="net-pill"><div class="net-dot"></div><span>Bangalore-Central</span></div>
+  </div>
+  <div class="stepper">
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot done">✓</div><div class="sname">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot active">4</div><div class="sname active">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="check-header">
+      <div class="check-title">📡 Antenna misalignment</div>
+      <div class="check-meta">Bangalore-Central · analysing links sequentially</div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-num" id="heroNum">0</div>
+      <div class="hero-total" id="heroTotal">/ 18 links</div>
+    </div>
+
+    <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+
+    <div class="time-row">
+      <span>⏱ Elapsed: <strong id="elapsed">0s</strong></span>
+      <span>ETA: <strong id="eta">~54s</strong></span>
+    </div>
+
+    <div class="current-section" id="currentSection">
+      <div class="section-label">Processing now</div>
+      <div class="current-box">
+        <div class="spinner"></div>
+        <div class="current-name" id="currentName">Fetching link list...</div>
+        <div class="current-step" id="currentStep">cnMaestro + LP</div>
+      </div>
+    </div>
+
+    <div class="done-box" id="doneBox">
+      <div class="done-icon">✓</div>
+      <div class="done-text" id="doneText"></div>
+      <div class="done-sub" id="doneSub"></div>
+    </div>
+
+    <div class="log-section" id="logSection">
+      <div class="section-label" style="margin-bottom:7px">Completed links</div>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-cancel" id="cancelBtn">Cancel</button>
+    <button class="btn-results" id="resultsBtn" disabled>View results →</button>
+  </div>
+</div>
+
+<script>
+// Demo data — in React this comes from context/props
+const linkNames = [
+  { name:"link-Easier Accounting – 1613619–SGU-TCH-DN1", flagged:true },
+  { name:"link-GBS 2 LLC Tonaquint – 1639304–SGU-TDC-DN1", flagged:true },
+  { name:"link-SGU-MSP-SGU-MST-DN2", flagged:false },
+  { name:"link-SGU-POP1-SGU-TCH-DN1", flagged:false },
+  { name:"link-SGU-POP1-SGU-TDC-DN1", flagged:false },
+  { name:"link-SGU-ANC-CN2-TDC", flagged:false },
+  { name:"link-SGU-BLR-DN3-CN4", flagged:false },
+  { name:"link-SGU-BLR-POP2-DN5", flagged:false },
+  { name:"link-SGU-WCO-DN6-CN7", flagged:false },
+  { name:"link-SGU-WCO-CN8-DN9", flagged:false },
+  { name:"link-SGU-MST-DN10-CN11", flagged:false },
+  { name:"link-SGU-RFD-POP3-DN12", flagged:false },
+  { name:"link-SGU-RFD-DN13-CN14", flagged:false },
+  { name:"link-SGU-SAT-DN15-CN16", flagged:false },
+  { name:"link-SGU-SAT-POP4-DN17", flagged:false },
+  { name:"link-SGU-DTW-DN18-CN19", flagged:false },
+  { name:"link-SGU-DTW-CN20-DN21", flagged:false },
+  { name:"link-SGU-FTW-POP5-CN22", flagged:false },
+];
+
+const TOTAL = linkNames.length;
+const SEC_PER_LINK = 1.1; // demo speed; real is ~3s from Cloud Function
+let current = 0, startTime = Date.now(), done = false;
+
+document.getElementById('heroTotal').textContent = `/ ${TOTAL} links`;
+
+function fmt(s) { return s < 60 ? s + 's' : Math.floor(s/60) + 'm ' + (s%60) + 's'; }
+
+setInterval(() => {
+  if (done) return;
+  const e = Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('elapsed').textContent = fmt(e);
+  const avg = current > 0 ? e/current : 3;
+  const rem = Math.round(avg * (TOTAL - current));
+  document.getElementById('eta').textContent = current === 0 ? `~${TOTAL*3}s` : `~${fmt(rem)}`;
+}, 1000);
+
+function addLog(link) {
+  document.getElementById('logSection').style.display = 'block';
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  row.innerHTML = `<div class="log-dot ${link.flagged?'flagged':'ok'}"></div>
+    <div class="log-name" title="${link.name}">${link.name}</div>
+    <div class="log-result ${link.flagged?'flagged':'ok'}">${link.flagged?'⚠ flagged':'✓ ok'}</div>`;
+  document.getElementById('logList').insertBefore(row, document.getElementById('logList').firstChild);
+}
+
+function next() {
+  if (current >= TOTAL) { finish(); return; }
+  const link = linkNames[current];
+  document.getElementById('heroNum').textContent = current + 1;
+  document.getElementById('barFill').style.width = Math.round((current/TOTAL)*100) + '%';
+  document.getElementById('currentName').textContent = link.name;
+  setTimeout(() => { addLog(link); current++; next(); }, SEC_PER_LINK * 1000);
+}
+
+function finish() {
+  done = true;
+  const e = Math.floor((Date.now()-startTime)/1000);
+  const flagged = linkNames.filter(l=>l.flagged).length;
+  document.getElementById('heroNum').textContent = TOTAL;
+  document.getElementById('barFill').style.width = '100%';
+  document.getElementById('elapsed').textContent = fmt(e);
+  document.getElementById('eta').textContent = 'Done';
+  document.getElementById('currentSection').style.display = 'none';
+  const db = document.getElementById('doneBox');
+  db.classList.add('show');
+  document.getElementById('doneText').textContent = flagged > 0
+    ? `${flagged} probable misalignment${flagged>1?'s':''} detected`
+    : 'No misalignments detected';
+  document.getElementById('doneSub').textContent = `${TOTAL} links analysed in ${fmt(e)}`;
+  document.getElementById('cancelBtn').style.display = 'none';
+  document.getElementById('resultsBtn').disabled = false;
+}
+
+setTimeout(next, 600);
+</script>
+</body>
+</html>

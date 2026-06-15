@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cnWaveHealth — Auth</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Shell */
+  .shell { max-width: 680px; margin: 24px auto; width: 100%; background: #fff; border: 1px solid #e5e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  /* Topbar */
+  .topbar { padding: 12px 20px; border-bottom: 1px solid #e5e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .logo span { color: #1a7de8; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; padding: 12px 20px; background: #fafaf9; border-bottom: 1px solid #e5e5e4; }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .sdot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+  .sdot.active { background: #dbeafe; color: #1a4fd8; }
+  .sdot.idle { background: #fff; color: #a8a29e; border: 1px solid #e5e5e4; }
+  .sname { font-size: 11px; color: #78716c; }
+  .sname.active { color: #1a4fd8; font-weight: 500; }
+  .sline { flex: 1; height: 1px; background: #e5e5e4; margin: 0 8px; }
+
+  /* Content */
+  .content { padding: 28px 24px; }
+  .section-head { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .section-sub { font-size: 12px; color: #78716c; margin-bottom: 24px; }
+
+  .field { margin-bottom: 14px; }
+  .field-label { font-size: 11px; font-weight: 500; color: #57534e; margin-bottom: 5px; display: block; }
+  .field-input {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid #e5e5e4; border-radius: 8px;
+    background: #fafaf9; font-size: 13px; color: #1a1a1a;
+    outline: none; transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  .field-input:focus { border-color: #1a7de8; background: #fff; }
+  .field-input::placeholder { color: #a8a29e; }
+
+  .field-hint { font-size: 11px; color: #a8a29e; margin-top: 4px; }
+
+  .btn-primary {
+    background: #1a7de8; color: #fff; border: none;
+    border-radius: 8px; padding: 10px 24px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: inherit; transition: opacity 0.15s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .security-note {
+    margin-top: 16px; padding: 10px 14px;
+    background: #f5f5f4; border-radius: 6px;
+    font-size: 11px; color: #78716c; line-height: 1.5;
+    display: flex; align-items: flex-start; gap: 6px;
+  }
+  .security-note::before { content: '🔒'; flex-shrink: 0; }
+
+  /* Action bar */
+  .action-bar { border-top: 1px solid #e5e5e4; padding: 14px 20px; background: #fafaf9; display: flex; justify-content: flex-end; }
+
+  /* INTERACTION NOTES (for Claude Code reference) */
+  /*
+    BEHAVIOR:
+    - On "Connect": call getToken(clientId, clientSecret, cnMaestroUrl)
+    - On success: store { token, redirectUrl: cnMaestroUrl } in React Context, navigate to /network
+    - On error: show inline error below the form
+    - All three fields required before Connect button is active
+    - Connect button shows spinner while loading
+    - cnMaestroUrl field: pre-filled with https://cloud.cambiumnetworks.com
+    - Before calling: normalize URL — strip trailing slash, prepend https:// if missing
+    - On-prem customers change this to their own instance URL
+    - "Redirect URL" concept is internal only — never shown to user
+  */
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">cnWave<span>Health</span></div>
+  </div>
+
+  <div class="stepper">
+    <div class="step"><div class="sdot active">1</div><div class="sname active">Auth</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">2</div><div class="sname">Network</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">3</div><div class="sname">Checks</div></div>
+    <div class="sline"></div>
+    <div class="step"><div class="sdot idle">4</div><div class="sname">Results</div></div>
+  </div>
+
+  <div class="content">
+    <div class="section-head">Connect to cnMaestro</div>
+    <div class="section-sub">Enter your OAuth2 credentials to generate a bearer token</div>
+
+    <div class="field">
+      <label class="field-label">Client ID</label>
+      <input class="field-input" type="text" placeholder="Enter Client ID">
+    </div>
+
+    <div class="field">
+      <label class="field-label">Client Secret</label>
+      <input class="field-input" type="password" placeholder="Enter Client Secret">
+    </div>
+
+    <div class="field">
+      <label class="field-label">cnMaestro URL</label>
+      <input class="field-input" type="text" value="https://cloud.cambiumnetworks.com" placeholder="https://cloud.cambiumnetworks.com">
+      <div class="field-hint">Cloud customers use the default. On-prem customers enter their instance URL.</div>
+    </div>
+
+    <button class="btn-primary">Connect →</button>
+
+    <div class="security-note">
+      Credentials are used only to generate a session token. They are never stored or logged.
+      Token lives in memory for this session only.
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <!-- empty on auth screen — Connect button is in content -->
+  </div>
+</div>
+</body>
+</html>
